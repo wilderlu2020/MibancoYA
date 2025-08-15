@@ -1,0 +1,57 @@
+version: "3.8"
+
+services:
+  # Base de datos
+  postgres:
+    image: postgres:15
+    container_name: postgres_db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: mibancoya
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - mibancoya-net
+
+  # Backend principal
+  backend:
+    build:
+      context: ./backend
+    container_name: mibancoya-backend
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/mibancoya
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: postgres
+      SCORING_SERVICE_URL: http://scoring-service:8081
+    depends_on:
+      - postgres
+      - scoring-service
+    networks:
+      - mibancoya-net
+
+  # Scoring Service
+  scoring-service:
+    build:
+      context: ./scoring-service
+    container_name: mibancoya-scoring
+    ports:
+      - "8081:8081"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/mibancoya
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: postgres
+    depends_on:
+      - postgres
+    networks:
+      - mibancoya-net
+
+networks:
+  mibancoya-net:
+
+volumes:
+  postgres_data:
